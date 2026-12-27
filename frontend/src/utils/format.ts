@@ -14,6 +14,41 @@ export function fmtPercent(val: number | null | undefined, digits = 1): string {
   return `${(val * 100).toFixed(digits)}%`;
 }
 
+export function fmtUsd(val: number | null | undefined, digits = 2): string {
+  if (val === null || val === undefined || Number.isNaN(val)) return '—';
+  const abs = Math.abs(val).toLocaleString('en-US', {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  });
+  return val < -0.005 ? `-$${abs}` : `$${abs}`;
+}
+
+export function fmtSignedUsd(val: number | null | undefined, digits = 2): string {
+  if (val === null || val === undefined || Number.isNaN(val)) return '—';
+  if (Math.abs(val) < Math.pow(10, -digits) / 2) {
+    return `$${(0).toFixed(digits)}`;
+  }
+  const abs = Math.abs(val).toLocaleString('en-US', {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  });
+  return val > 0 ? `+$${abs}` : `-$${abs}`;
+}
+
+export function fmtUtcTimestamp(isoString: string | null | undefined): string {
+  if (!isoString) return '—';
+  const dt = new Date(isoString);
+  if (Number.isNaN(dt.getTime())) return isoString;
+  const datePart = dt.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+  });
+  const hh = String(dt.getUTCHours()).padStart(2, '0');
+  const mm = String(dt.getUTCMinutes()).padStart(2, '0');
+  return `${datePart}, ${hh}:${mm} UTC`;
+}
+
 export function fmtAmericanOdds(odds: number | null | undefined): string {
   if (odds === null || odds === undefined || Number.isNaN(odds)) return '—';
   if (odds > 0) return `+${Math.round(odds)}`;

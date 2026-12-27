@@ -34,6 +34,7 @@ class Settings:
     firebase_project_id: str = ""
     firebase_app_id: str = ""
     firebase_messaging_sender_id: str = ""
+    local_shadow_path: str | None = None
 
     @property
     def firebase_configured(self) -> bool:
@@ -63,6 +64,7 @@ def load_settings() -> Settings:
     """Read settings from environment variables at request or startup time."""
     repo_root = Path(__file__).resolve().parent.parent
     local_bundle = os.getenv("LOCAL_BUNDLE_PATH", "").strip() or None
+    local_shadow = os.getenv("LOCAL_SHADOW_PATH", "").strip() or None
     gcp_project = (
         os.getenv("GCP_PROJECT_ID", "").strip()
         or os.getenv("GOOGLE_CLOUD_PROJECT", "").strip()
@@ -100,4 +102,5 @@ def load_settings() -> Settings:
         firebase_project_id=fb_project,
         firebase_app_id=os.getenv("FIREBASE_APP_ID", "").strip(),
         firebase_messaging_sender_id=os.getenv("FIREBASE_MESSAGING_SENDER_ID", "").strip(),
+        local_shadow_path=local_shadow,
     )

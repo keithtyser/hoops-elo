@@ -50,6 +50,44 @@ def _validate_team_id(team_id: str) -> str:
     return cleaned
 
 
+def _empty_shadow_portfolio() -> Dict[str, Any]:
+    return {
+        "updated_at": None,
+        "inception_date": None,
+        "starting_bankroll": 1000.0,
+        "sizing_policy": {
+            "method": "Quarter-Kelly (0.25x)",
+            "max_bet_pct": 0.03,
+            "max_daily_exposure_pct": 0.20,
+            "min_bet_usd": 5.0,
+        },
+        "summary": {
+            "current_equity": 1000.0,
+            "cash_available": 1000.0,
+            "open_exposure": 0.0,
+            "net_pnl": 0.0,
+            "roi_on_bankroll_pct": 0.0,
+            "yield_on_staked_pct": 0.0,
+            "total_staked": 0.0,
+            "settled_bets": 0,
+            "pending_bets": 0,
+            "wins": 0,
+            "losses": 0,
+            "pushes": 0,
+            "win_pct": None,
+            "avg_clv_pts": None,
+            "beat_close_pct": None,
+            "max_drawdown_pct": 0.0,
+            "sharpe_est": None,
+        },
+        "equity_curve": [],
+        "by_market": [],
+        "active_bets": [],
+        "settled_bets": [],
+        "daily_log": [],
+    }
+
+
 def create_app(
     settings: Optional[Settings] = None,
     data_store: Optional[HoopsDataStore] = None,
@@ -206,6 +244,14 @@ def create_app(
         if doc is None:
             raise HTTPException(status_code=404, detail=f"Backtest data not found for {g}.")
         _set_public_cache(response)
+        return doc
+
+    @app.get("/api/shadow")
+    def get_shadow_portfolio(response: Response) -> Dict[str, Any]:
+        doc = store.get_shadow_portfolio()
+        response.headers["Cache-Control"] = "public, max-age=30"
+        if not isinstance(doc, dict):
+            return _empty_shadow_portfolio()
         return doc
 
     @app.post("/api/matchup", response_model=MatchupResponse)

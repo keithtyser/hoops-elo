@@ -8,6 +8,7 @@ import {
   Scale,
   Sun,
   Trophy,
+  Wallet,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { AuthButton } from './AuthButton';
@@ -18,6 +19,7 @@ const NAV_ITEMS = [
   { to: '/games', label: 'Games', shortLabel: 'Games', icon: Calendar, end: false },
   { to: '/matchup', label: 'Matchup Lab', shortLabel: 'Lab', icon: Scale, end: false },
   { to: '/backtest', label: '2027 Backtest', shortLabel: 'Backtest', icon: BarChart3, end: false },
+  { to: '/shadow', label: 'Shadow ($1k)', shortLabel: 'Shadow', icon: Wallet, end: false },
   { to: '/my-board', label: 'My Board', shortLabel: 'Board', icon: Bookmark, end: false },
 ];
 
@@ -46,28 +48,29 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 <span className="text-sm font-extrabold tracking-tight text-slate-900 sm:text-[15px] dark:text-white">
                   Hoops <span className="text-orange-600 dark:text-orange-400">Elo</span>
                 </span>
-                <span className="hidden text-[10px] font-medium text-slate-500 sm:inline dark:text-slate-400">
+                <span className="hidden text-[10px] font-medium text-slate-500 xl:inline dark:text-slate-400">
                   {meta?.season_label || '2026-27'} NCAA Analytics
                 </span>
               </span>
             </NavLink>
 
             {/* Desktop Nav */}
-            <nav className="hidden items-center gap-1 md:flex" aria-label="Primary">
-              {NAV_ITEMS.map(({ to, label, end }) => (
+            <nav className="hidden items-center gap-0.5 md:flex lg:gap-1" aria-label="Primary">
+              {NAV_ITEMS.map(({ to, label, shortLabel, end }) => (
                 <NavLink
                   key={to}
                   to={to}
                   end={end}
                   className={({ isActive }) =>
-                    `rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                    `whitespace-nowrap rounded-lg px-2 py-1.5 text-xs font-semibold transition lg:px-2.5 xl:px-3 ${
                       isActive
                         ? 'bg-slate-900 text-white shadow-xs dark:bg-blue-600 dark:text-white'
                         : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white'
                     }`
                   }
                 >
-                  {label}
+                  <span className="lg:hidden">{shortLabel}</span>
+                  <span className="hidden lg:inline">{label}</span>
                 </NavLink>
               ))}
             </nav>
@@ -90,8 +93,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
                     : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
                 }`}
               >
-                <span className="hidden sm:inline">Men&apos;s</span>
-                <span className="sm:hidden">M</span>
+                <span className="hidden lg:inline">Men&apos;s</span>
+                <span className="lg:hidden">M</span>
               </button>
               <button
                 type="button"
@@ -102,8 +105,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
                     : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
                 }`}
               >
-                <span className="hidden sm:inline">Women&apos;s</span>
-                <span className="sm:hidden">W</span>
+                <span className="hidden lg:inline">Women&apos;s</span>
+                <span className="lg:hidden">W</span>
               </button>
             </div>
 
@@ -147,22 +150,22 @@ export function Layout({ children }: { children: React.ReactNode }) {
         aria-label="Mobile navigation"
         className="safe-pb fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 backdrop-blur-md md:hidden dark:border-slate-800 dark:bg-[#0B1120]/95"
       >
-        <div className="grid grid-cols-5">
+        <div className="grid grid-cols-6">
           {NAV_ITEMS.map(({ to, shortLabel, icon: Icon, end }) => (
             <NavLink
               key={to}
               to={to}
               end={end}
               className={({ isActive }) =>
-                `flex flex-col items-center justify-center gap-0.5 py-2 text-[10px] font-semibold transition ${
+                `flex min-w-0 flex-col items-center justify-center gap-0.5 px-0.5 py-2 text-[10px] font-semibold transition ${
                   isActive
                     ? 'text-orange-600 dark:text-orange-400'
                     : 'text-slate-500 hover:text-slate-800 dark:text-slate-400'
                 }`
               }
             >
-              <Icon className="h-[18px] w-[18px]" />
-              <span>{shortLabel}</span>
+              <Icon className="h-[17px] w-[17px] shrink-0" />
+              <span className="max-w-full truncate leading-tight">{shortLabel}</span>
             </NavLink>
           ))}
         </div>

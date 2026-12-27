@@ -344,3 +344,118 @@ export interface SavedMatchup {
   longshot_bias: boolean;
   created_at: string;
 }
+
+export type ShadowMarketType = 'spread' | 'total' | 'moneyline';
+export type ShadowTiming = 'open' | 'close';
+export type ShadowBetStatus = 'pending' | 'win' | 'loss' | 'push';
+
+export interface ShadowSizingPolicy {
+  method: string;
+  max_bet_pct: number;
+  max_daily_exposure_pct: number;
+  min_bet_usd: number;
+}
+
+export interface ShadowSummary {
+  current_equity: number;
+  cash_available: number;
+  open_exposure: number;
+  net_pnl: number;
+  roi_on_bankroll_pct: number;
+  yield_on_staked_pct: number;
+  total_staked: number;
+  settled_bets: number;
+  pending_bets: number;
+  wins: number;
+  losses: number;
+  pushes: number;
+  win_pct: number | null;
+  avg_clv_pts: number | null;
+  beat_close_pct: number | null;
+  max_drawdown_pct: number;
+  sharpe_est: number | null;
+}
+
+export interface ShadowEquityPoint {
+  date: string;
+  equity: number;
+  cumulative_pnl: number;
+  daily_pnl: number;
+  bets_settled: number;
+  cumulative_clv_pts: number;
+}
+
+export interface ShadowMarketStats {
+  market_key: string;
+  label: string;
+  gender: Gender;
+  bets: number;
+  wins: number;
+  losses: number;
+  pushes: number;
+  win_pct: number | null;
+  staked: number;
+  net_pnl: number;
+  roi_pct: number;
+  avg_clv_pts: number | null;
+}
+
+export interface ShadowBet {
+  bet_id: string;
+  locked_at_utc: string;
+  game_id: string;
+  gender: Gender;
+  date: string;
+  tipoff_utc?: string | null;
+  away_name: string;
+  away_abbrev: string;
+  away_logo?: string | null;
+  home_name: string;
+  home_abbrev: string;
+  home_logo?: string | null;
+  market_type: ShadowMarketType;
+  timing: ShadowTiming;
+  market_label: string;
+  selection: string;
+  book?: string | null;
+  locked_line: number | null;
+  locked_odds: number;
+  model_line: number | null;
+  edge_pts: number | null;
+  cover_prob: number | null;
+  ev_pct: number | null;
+  stake_usd: number;
+  stake_pct: number;
+  to_win_usd: number;
+  closing_line: number | null;
+  clv_pts: number | null;
+  status: ShadowBetStatus;
+  away_score: number | null;
+  home_score: number | null;
+  pnl_usd: number | null;
+  equity_after: number | null;
+  settled_at_utc: string | null;
+}
+
+export interface ShadowDailyLogEntry {
+  date: string;
+  bets_placed?: number;
+  bets_settled?: number;
+  daily_pnl?: number;
+  ending_equity?: number;
+  note?: string;
+  [key: string]: unknown;
+}
+
+export interface ShadowPortfolio {
+  updated_at: string | null;
+  inception_date: string | null;
+  starting_bankroll: number;
+  sizing_policy: ShadowSizingPolicy;
+  summary: ShadowSummary;
+  equity_curve: ShadowEquityPoint[];
+  by_market: ShadowMarketStats[];
+  active_bets: ShadowBet[];
+  settled_bets: ShadowBet[];
+  daily_log?: ShadowDailyLogEntry[];
+}

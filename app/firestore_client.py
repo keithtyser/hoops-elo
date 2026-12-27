@@ -66,6 +66,9 @@ class HoopsDataStore:
       "backtest_2027": {
         "M": { ... },
         "W": { ... }
+      },
+      "shadow_portfolio": {
+        "current": { ... }
       }
     }
     """
@@ -78,6 +81,10 @@ class HoopsDataStore:
         self._local_lock = threading.Lock()
         self._local_bundle: Optional[Dict[str, Any]] = None
         self._local_mtime: float = -1.0
+        self._shadow_lock = threading.Lock()
+        self._shadow_data: Optional[Dict[str, Any]] = None
+        self._shadow_mtime: float = -1.0
+        self._shadow_loaded_at: float = 0.0
 
     @property
     def source_name(self) -> str:
@@ -127,6 +134,46 @@ class HoopsDataStore:
             self._cache.clear()
             logger.info("Loaded local JSON bundle from %s", path)
             return self._local_bundle
+
+    def _load_local_shadow(self) -> Optional[Dict[str, Any]]:
+        path_str = self.settings.local_shadow_path
+        if not path_str:
+            return None
+        path = Path(path_str)
+        if not path.is_file():
+            logger.warning("LOCAL_SHADOW_PATH file not found: %s", path)
+            return None
+        try:
+            mtime = path.stat().st_mtime
+        except OSError as exc:
+            logger.warning("Unable to stat LOCAL_SHADOW_PATH %s: %s", path, exc)
+            return None
+
+        now = time.monotonic()
+        ttl = self.settings.cache_ttl_seconds
+        with self._shadow_lock:
+            cache_valid = (
+                self._shadow_data is not None
+                and mtime == self._shadow_mtime
+                and ttl > 0
+                and (now - self._shadow_loaded_at) < ttl
+            )
+            if cache_valid:
+                return self._shadow_data
+            try:
+                with path.open("r", encoding="utf-8") as handle:
+                    data = json.load(handle)
+            except (OSError, json.JSONDecodeError) as exc:
+                logger.warning("Failed to load LOCAL_SHADOW_PATH %s: %s", path, exc)
+                return None
+            if not isinstance(data, dict):
+                logger.warning("LOCAL_SHADOW_PATH root JSON must be an object: %s", path)
+                return None
+            self._shadow_data = data
+            self._shadow_mtime = mtime
+            self._shadow_loaded_at = now
+            logger.info("Loaded local shadow portfolio from %s", path)
+            return self._shadow_data
 
     def _read_firestore_doc(self, collection: str, doc_id: str) -> Optional[Dict[str, Any]]:
         client = self._get_firestore_client()
@@ -186,6 +233,17 @@ class HoopsDataStore:
 
     def get_backtest(self, gender: str) -> Optional[Dict[str, Any]]:
         return self.get_document("backtest_2027", gender)
+
+    def get_shadow_portfolio(self) -> Optional[Dict[str, Any]]:
+        if self.settings.local_shadow_path:
+            local_shadow = self._load_local_shadow()
+            if local_shadow is not None:
+                return local_shadow
+        if self.settings.firestore_enabled:
+            return self.get_document("shadow_portfolio", "current")
+        if self.settings.local_bundle_path:
+            return self.get_document("shadow_portfolio", "current")
+        return None
 
     def find_team_rating(self, gender: str, team_id: str) -> Optional[Dict[str, Any]]:
         """Look up a team's published summary rating (fast path via cached snapshot)."""

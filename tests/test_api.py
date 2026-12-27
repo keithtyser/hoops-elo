@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 from app.config import Settings
 from app.main import create_app
 from app.matchup import apply_longshot_bias, to_american_odds
-from tests.fixtures import build_synthetic_bundle
+from tests.fixtures import build_synthetic_bundle, build_synthetic_shadow_portfolio
 
 
 @pytest.fixture()
@@ -204,3 +204,92 @@ def test_spa_fallback_and_api_404(test_client: TestClient) -> None:
     missing_api = test_client.get("/api/does-not-exist")
     assert missing_api.status_code == 404
     assert missing_api.headers["content-type"].startswith("application/json")
+
+
+def test_shadow_portfolio_from_bundle(test_client: TestClient) -> None:
+    resp = test_client.get("/api/shadow")
+    assert resp.status_code == 200
+    assert resp.headers.get("cache-control") == "public, max-age=30"
+    body = resp.json()
+    assert body["starting_bankroll"] == 1000.0
+    assert body["summary"]["current_equity"] == 1042.50
+    assert body["summary"]["pending_bets"] == 2
+    assert len(body["active_bets"]) == 2
+    assert len(body["settled_bets"]) == 1
+    assert body["equity_curve"][-1]["equity"] == 1042.50
+
+
+def test_shadow_portfolio_local_path_and_mtime_reload(tmp_path: Path) -> None:
+    import os
+
+    shadow_path = tmp_path / "shadow_portfolio.json"
+    dist_dir = tmp_path / "dist"
+    dist_dir.mkdir()
+    (dist_dir / "index.html").write_text("<html><body>SPA</body></html>", encoding="utf-8")
+
+    payload = build_synthetic_shadow_portfolio()
+    shadow_path.write_text(json.dumps(payload), encoding="utf-8")
+
+    settings = Settings(
+        firestore_enabled=False,
+        gcp_project_id=None,
+        firestore_database="(default)",
+        cache_ttl_seconds=60,
+        local_bundle_path=None,
+        frontend_dist_dir=dist_dir,
+        local_shadow_path=str(shadow_path),
+    )
+    client = TestClient(create_app(settings=settings))
+
+    first = client.get("/api/shadow")
+    assert first.status_code == 200
+    assert first.headers.get("cache-control") == "public, max-age=30"
+    assert first.json()["summary"]["current_equity"] == 1042.50
+
+    # Update file and bump mtime by +2 seconds to verify immediate reload
+    payload["summary"]["current_equity"] = 1088.75
+    payload["summary"]["net_pnl"] = 88.75
+    shadow_path.write_text(json.dumps(payload), encoding="utf-8")
+    stat = shadow_path.stat()
+    os.utime(shadow_path, (stat.st_atime + 2, stat.st_mtime + 2))
+
+    second = client.get("/api/shadow")
+    assert second.status_code == 200
+    assert second.json()["summary"]["current_equity"] == 1088.75
+    assert second.json()["summary"]["net_pnl"] == 88.75
+
+
+def test_shadow_portfolio_empty_fallback(tmp_path: Path) -> None:
+    bundle = build_synthetic_bundle()
+    bundle.pop("shadow_portfolio", None)
+    bundle_path = tmp_path / "no_shadow_bundle.json"
+    bundle_path.write_text(json.dumps(bundle), encoding="utf-8")
+
+    dist_dir = tmp_path / "dist"
+    dist_dir.mkdir()
+    (dist_dir / "index.html").write_text("<html><body>SPA</body></html>", encoding="utf-8")
+
+    settings = Settings(
+        firestore_enabled=False,
+        gcp_project_id=None,
+        firestore_database="(default)",
+        cache_ttl_seconds=60,
+        local_bundle_path=str(bundle_path),
+        frontend_dist_dir=dist_dir,
+    )
+    client = TestClient(create_app(settings=settings))
+
+    resp = client.get("/api/shadow")
+    assert resp.status_code == 200
+    assert resp.headers.get("cache-control") == "public, max-age=30"
+    body = resp.json()
+    assert body["starting_bankroll"] == 1000.0
+    assert body["summary"]["current_equity"] == 1000.0
+    assert body["summary"]["cash_available"] == 1000.0
+    assert body["summary"]["open_exposure"] == 0.0
+    assert body["summary"]["settled_bets"] == 0
+    assert body["summary"]["pending_bets"] == 0
+    assert body["active_bets"] == []
+    assert body["settled_bets"] == []
+    assert body["equity_curve"] == []
+    assert body["by_market"] == []

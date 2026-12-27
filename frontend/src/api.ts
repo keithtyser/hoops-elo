@@ -8,6 +8,7 @@ import type {
   RatingsSnapshot,
   RuntimeConfig,
   SeasonMeta,
+  ShadowPortfolio,
   TeamDetail,
 } from './types';
 
@@ -49,6 +50,7 @@ export const api = {
   getGames: (gender: Gender, scope: GameScope) =>
     fetchJson<GamesSnapshot>(`/api/games/${gender}?scope=${scope}`),
   getBacktest: (gender: Gender) => fetchJson<BacktestData>(`/api/backtest/${gender}`),
+  getShadowPortfolio: () => fetchJson<ShadowPortfolio>('/api/shadow'),
   computeMatchup: (payload: MatchupRequest) =>
     fetchJson<MatchupResponse>('/api/matchup', {
       method: 'POST',
