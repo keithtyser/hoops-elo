@@ -150,6 +150,7 @@ export interface GamesSnapshot {
 }
 
 export interface ModelMetrics {
+  n_games?: number;
   spread_mae: number | null;
   spread_rmse: number | null;
   brier: number | null;
@@ -159,6 +160,8 @@ export interface ModelMetrics {
   ats_losses?: number;
   ats_pushes?: number;
   ats_pct?: number | null;
+  exact_roi_pct?: number | null;
+  avg_clv_pts?: number | null;
 }
 
 export interface MarketMetrics {
@@ -166,7 +169,10 @@ export interface MarketMetrics {
   spread_mae: number | null;
   spread_rmse: number | null;
   brier: number | null;
+  log_loss?: number | null;
   straight_up_acc: number | null;
+  model_matched?: Partial<ModelMetrics>;
+  legacy_matched?: Partial<ModelMetrics>;
 }
 
 export interface CalibrationBin {
@@ -180,17 +186,22 @@ export interface RollingPerformancePoint {
   date: string;
   cum_games: number;
   model_mae: number | null;
+  market_mae?: number | null;
   legacy_mae: number | null;
   model_brier: number | null;
+  market_brier?: number | null;
   legacy_brier: number | null;
 }
 
 export interface EdgeBucketATS {
   bucket: string;
+  n_games?: number;
   wins: number;
   losses: number;
   pushes: number;
   pct: number | null;
+  exact_roi_pct?: number | null;
+  avg_clv_pts?: number | null;
 }
 
 export interface NotableGame {
@@ -206,14 +217,114 @@ export interface NotableGame {
   pred_home_win_prob?: number | null;
   market_home_spread?: number | null;
   spread_edge?: number | null;
+  clv_pts?: number | null;
+  ats_result?: string | null;
   note?: string | null;
   [key: string]: unknown;
+}
+
+export interface BacktestPeriodSummary {
+  season_label: string;
+  date_range: string;
+  n_d1_games: number;
+  n_market_matched: number;
+  model_metrics: ModelMetrics;
+  market_metrics: MarketMetrics;
+  calibration_bins: CalibrationBin[];
+  rolling_performance?: RollingPerformancePoint[];
+  edge_buckets_ats: EdgeBucketATS[];
+}
+
+export interface BacktestMarketPeriodStats {
+  n_bets: number;
+  win_pct: number | null;
+  flat_roi_pct: number | null;
+  kelly_roi_pct: number | null;
+  avg_clv_pts: number | null;
+  p_win_1szn_pct: number | null;
+  p_win_1szn_kelly_pct?: number | null;
+  max_drawdown_pct?: number | null;
+}
+
+export interface BacktestMarketScorecardRow {
+  market_key: string;
+  label: string;
+  market_type: 'spread' | 'total' | 'moneyline';
+  timing: 'open' | 'close';
+  enabled: boolean;
+  cv_2025_2026: BacktestMarketPeriodStats;
+  blind_2027: BacktestMarketPeriodStats;
+}
+
+export type BacktestSizingKey = 'flat' | 'k25' | 'k50' | 'k100';
+
+export interface BacktestSizingTier {
+  key: BacktestSizingKey;
+  label: string;
+  final_bankroll: number;
+  total_return_pct: number;
+  max_drawdown_pct: number;
+  roi_pct: number;
+  avg_stake_pct?: number | null;
+  max_stake_pct?: number | null;
+  max_daily_exposure_pct?: number | null;
+}
+
+export interface BacktestPortfolioPeriodSummary {
+  label: string;
+  n_bets: number;
+  n_days: number;
+  wins: number;
+  losses: number;
+  pushes: number;
+  win_pct: number;
+  flat_roi_pct: number;
+  kelly_roi_pct: number;
+  avg_clv_pts: number | null;
+  sharpe: number;
+  p_win_1szn_flat_pct: number;
+  p_win_1szn_kelly_pct: number;
+  sizing_tiers: BacktestSizingTier[];
+}
+
+export interface BacktestEquityPoint {
+  date: string;
+  flat: number;
+  k25: number;
+  k50: number;
+  k100: number;
+}
+
+export interface BacktestPortfolioSeasonData {
+  season: number;
+  label: string;
+  date_range: string;
+  summary: BacktestPortfolioPeriodSummary;
+  equity_curve: BacktestEquityPoint[];
+}
+
+export interface BacktestPortfolioData {
+  starting_bankroll: number;
+  flat_unit_usd: number;
+  policy_label: string;
+  disclaimer: string;
+  cv_2025_2026: BacktestPortfolioPeriodSummary;
+  blind_2027: BacktestPortfolioPeriodSummary;
+  seasons: {
+    '2025': BacktestPortfolioSeasonData;
+    '2026': BacktestPortfolioSeasonData;
+    '2027': BacktestPortfolioSeasonData;
+  };
 }
 
 export interface BacktestData {
   gender: Gender;
   season: number;
   through_date: string;
+  date_range?: string;
+  model_version?: string;
+  model_label?: string;
+  market_label?: string;
   n_d1_games: number;
   n_market_matched: number;
   model_metrics: ModelMetrics;
@@ -224,6 +335,9 @@ export interface BacktestData {
   edge_buckets_ats: EdgeBucketATS[];
   biggest_upsets: NotableGame[];
   best_calls: NotableGame[];
+  cv_summary?: BacktestPeriodSummary;
+  market_scorecard?: BacktestMarketScorecardRow[];
+  portfolio_backtest?: BacktestPortfolioData;
 }
 
 export interface MatchupRequest {
