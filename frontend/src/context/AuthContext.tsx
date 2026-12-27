@@ -20,9 +20,34 @@ import { initFirebaseFromConfig, type FirebaseBundle } from '../firebase';
 import type { Gender, SavedMatchup, UserFavorite, UserPick } from '../types';
 import { useApp } from './AppContext';
 
+const LOCAL_FAVS_KEY = 'hoops_elo_local_favorites_v1';
+const LOCAL_PICKS_KEY = 'hoops_elo_local_picks_v1';
+const LOCAL_MATCHUPS_KEY = 'hoops_elo_local_matchups_v1';
+
+function readLocalList<T>(key: string): T[] {
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as T[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeLocalList<T>(key: string, items: T[]): void {
+  try {
+    window.localStorage.setItem(key, JSON.stringify(items));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
 interface AuthContextValue {
   firebaseReady: boolean;
   firebaseEnabled: boolean;
+  storageMode: 'firestore' | 'local';
+  canSave: boolean;
   user: User | null;
   authLoading: boolean;
   authError: string | null;
@@ -65,18 +90,41 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     uid: null,
     items: [],
   });
+  const [localFavorites, setLocalFavorites] = useState<UserFavorite[]>(() => readLocalList<UserFavorite>(LOCAL_FAVS_KEY));
+  const [localPicks, setLocalPicks] = useState<UserPick[]>(() => readLocalList<UserPick>(LOCAL_PICKS_KEY));
+  const [localSavedMatchups, setLocalSavedMatchups] = useState<SavedMatchup[]>(() =>
+    readLocalList<SavedMatchup>(LOCAL_MATCHUPS_KEY)
+  );
+  const storageMode: 'firestore' | 'local' = firebaseEnabled ? 'firestore' : 'local';
+  const canSave = firebaseEnabled ? Boolean(user) : firebaseReady;
+
   const currentUid = user?.uid ?? null;
   const favorites = useMemo(
-    () => (currentUid && favoritesState.uid === currentUid ? favoritesState.items : []),
-    [currentUid, favoritesState]
+    () =>
+      storageMode === 'local'
+        ? localFavorites
+        : currentUid && favoritesState.uid === currentUid
+        ? favoritesState.items
+        : [],
+    [storageMode, localFavorites, currentUid, favoritesState]
   );
   const picks = useMemo(
-    () => (currentUid && picksState.uid === currentUid ? picksState.items : []),
-    [currentUid, picksState]
+    () =>
+      storageMode === 'local'
+        ? localPicks
+        : currentUid && picksState.uid === currentUid
+        ? picksState.items
+        : [],
+    [storageMode, localPicks, currentUid, picksState]
   );
   const savedMatchups = useMemo(
-    () => (currentUid && savedMatchupsState.uid === currentUid ? savedMatchupsState.items : []),
-    [currentUid, savedMatchupsState]
+    () =>
+      storageMode === 'local'
+        ? localSavedMatchups
+        : currentUid && savedMatchupsState.uid === currentUid
+        ? savedMatchupsState.items
+        : [],
+    [storageMode, localSavedMatchups, currentUid, savedMatchupsState]
   );
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef<number | null>(null);
@@ -279,11 +327,28 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const toggleFavorite = useCallback(
     async (g: Gender, teamId: string): Promise<boolean> => {
+      const favId = `${g}_${teamId}`;
+      if (!firebaseEnabled) {
+        if (favoriteSet.has(favId)) {
+          const next = localFavorites.filter((f) => `${f.gender}_${f.team_id}` !== favId);
+          setLocalFavorites(next);
+          writeLocalList(LOCAL_FAVS_KEY, next);
+          notify('Removed from favorites.');
+          return false;
+        }
+        const next: UserFavorite[] = [
+          ...localFavorites,
+          { id: favId, gender: g, team_id: teamId, added_at: new Date().toISOString() },
+        ];
+        setLocalFavorites(next);
+        writeLocalList(LOCAL_FAVS_KEY, next);
+        notify('Added to favorites.');
+        return true;
+      }
       if (!bundle || !user) {
         notify('Sign in with Google to save favorite teams.');
         return false;
       }
-      const favId = `${g}_${teamId}`;
       const ref = doc(bundle.db, 'users', user.uid, 'favorites', favId);
       if (favoriteSet.has(favId)) {
         await deleteDoc(ref);
@@ -298,17 +363,29 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       notify('Added to favorites.');
       return true;
     },
-    [bundle, user, favoriteSet, notify]
+    [firebaseEnabled, localFavorites, bundle, user, favoriteSet, notify]
   );
 
   const savePick = useCallback(
     async (pick: Omit<UserPick, 'created_at' | 'updated_at'>) => {
+      const now = new Date().toISOString();
+      const existing = picks.find((p) => p.game_id === pick.game_id);
+      if (!firebaseEnabled) {
+        const entry: UserPick = {
+          ...pick,
+          created_at: existing?.created_at || now,
+          updated_at: now,
+        };
+        const next = [entry, ...localPicks.filter((p) => p.game_id !== pick.game_id)];
+        setLocalPicks(next);
+        writeLocalList(LOCAL_PICKS_KEY, next);
+        notify('Pick saved to My Board.');
+        return;
+      }
       if (!bundle || !user) {
         notify('Sign in with Google to track picks.');
         return;
       }
-      const now = new Date().toISOString();
-      const existing = picks.find((p) => p.game_id === pick.game_id);
       await setDoc(doc(bundle.db, 'users', user.uid, 'picks', pick.game_id), {
         ...pick,
         created_at: existing?.created_at || now,
@@ -316,25 +393,44 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       });
       notify('Pick saved to My Board.');
     },
-    [bundle, user, picks, notify]
+    [firebaseEnabled, localPicks, bundle, user, picks, notify]
   );
 
   const deletePick = useCallback(
     async (gameId: string) => {
+      if (!firebaseEnabled) {
+        const next = localPicks.filter((p) => p.game_id !== gameId);
+        setLocalPicks(next);
+        writeLocalList(LOCAL_PICKS_KEY, next);
+        notify('Pick removed.');
+        return;
+      }
       if (!bundle || !user) return;
       await deleteDoc(doc(bundle.db, 'users', user.uid, 'picks', gameId));
       notify('Pick removed.');
     },
-    [bundle, user, notify]
+    [firebaseEnabled, localPicks, bundle, user, notify]
   );
 
   const saveMatchup = useCallback(
     async (matchup: Omit<SavedMatchup, 'id' | 'created_at'>) => {
+      const id = `${matchup.gender}_${matchup.team_a_id}_${matchup.team_b_id}_${matchup.site}`;
+      if (!firebaseEnabled) {
+        const entry: SavedMatchup = {
+          ...matchup,
+          id,
+          created_at: new Date().toISOString(),
+        };
+        const next = [entry, ...localSavedMatchups.filter((m) => m.id !== id)];
+        setLocalSavedMatchups(next);
+        writeLocalList(LOCAL_MATCHUPS_KEY, next);
+        notify('Matchup saved to My Board.');
+        return;
+      }
       if (!bundle || !user) {
         notify('Sign in with Google to save matchups.');
         return;
       }
-      const id = `${matchup.gender}_${matchup.team_a_id}_${matchup.team_b_id}_${matchup.site}`;
       await setDoc(doc(bundle.db, 'users', user.uid, 'saved_matchups', id), {
         ...matchup,
         id,
@@ -342,16 +438,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       });
       notify('Matchup saved to My Board.');
     },
-    [bundle, user, notify]
+    [firebaseEnabled, localSavedMatchups, bundle, user, notify]
   );
 
   const deleteMatchup = useCallback(
     async (id: string) => {
+      if (!firebaseEnabled) {
+        const next = localSavedMatchups.filter((m) => m.id !== id);
+        setLocalSavedMatchups(next);
+        writeLocalList(LOCAL_MATCHUPS_KEY, next);
+        notify('Saved matchup deleted.');
+        return;
+      }
       if (!bundle || !user) return;
       await deleteDoc(doc(bundle.db, 'users', user.uid, 'saved_matchups', id));
       notify('Saved matchup deleted.');
     },
-    [bundle, user, notify]
+    [firebaseEnabled, localSavedMatchups, bundle, user, notify]
   );
 
   return (
@@ -359,6 +462,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       value={{
         firebaseReady,
         firebaseEnabled,
+        storageMode,
+        canSave,
         user,
         authLoading,
         authError,

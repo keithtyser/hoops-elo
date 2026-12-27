@@ -20,6 +20,7 @@ export function MyBoardPage() {
     user,
     authLoading,
     firebaseEnabled,
+    canSave,
     signInWithGoogle,
     favorites,
     picks,
@@ -35,7 +36,7 @@ export function MyBoardPage() {
   const [nextGameByTeam, setNextGameByTeam] = useState<Map<string, GameItem>>(new Map());
 
   useEffect(() => {
-    if (!user) return;
+    if (!canSave) return;
     let active = true;
 
     Promise.all([
@@ -78,7 +79,7 @@ export function MyBoardPage() {
     return () => {
       active = false;
     };
-  }, [user]);
+  }, [canSave]);
 
   const gradedPicks = useMemo(() => {
     return picks.map((pick) => {
@@ -112,7 +113,7 @@ export function MyBoardPage() {
     return <div className="h-56 animate-pulse rounded-2xl bg-slate-200 dark:bg-slate-800" />;
   }
 
-  if (!user) {
+  if (!canSave) {
     return (
       <div className="mx-auto max-w-xl py-8">
         <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-xs dark:border-slate-800 dark:bg-[#111827]">
@@ -173,7 +174,9 @@ export function MyBoardPage() {
             My Board
           </h1>
           <p className="text-xs text-slate-500 sm:text-sm dark:text-slate-400">
-            Synced live for {user.displayName || user.email}.
+            {firebaseEnabled && user
+              ? `Synced live for ${user.displayName || user.email}.`
+              : 'Saved locally on this device (favorites, graded picks, and saved matchups).'}
           </p>
         </div>
 

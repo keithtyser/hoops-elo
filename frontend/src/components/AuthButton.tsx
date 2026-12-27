@@ -33,6 +33,25 @@ export function AuthButton() {
     return <div className="h-8 w-20 animate-pulse rounded-lg bg-slate-200 dark:bg-slate-800" />;
   }
 
+  if (!firebaseEnabled) {
+    const totalSaved = favorites.length + picks.length;
+    return (
+      <Link
+        to="/my-board"
+        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 shadow-xs transition hover:border-slate-300 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-slate-600 dark:hover:bg-slate-700"
+        title="Favorites, picks, and matchups are saved locally on this device"
+      >
+        <LayoutDashboard className="h-3.5 w-3.5 text-orange-500" />
+        <span className="hidden sm:inline">My Board</span>
+        {totalSaved > 0 && (
+          <span className="tabular-nums rounded-full bg-orange-100 px-1.5 py-0.5 text-[10px] font-bold text-orange-700 dark:bg-orange-500/20 dark:text-orange-300">
+            {totalSaved}
+          </span>
+        )}
+      </Link>
+    );
+  }
+
   if (!user) {
     return (
       <div className="relative" ref={ref}>

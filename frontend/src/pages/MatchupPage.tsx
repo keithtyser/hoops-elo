@@ -18,7 +18,7 @@ import { TeamBadge } from '../components/TeamBadge';
 
 export function MatchupPage() {
   const { gender, setGender } = useApp();
-  const { user, saveMatchup, notify } = useAuth();
+  const { canSave, saveMatchup, notify } = useAuth();
   const [searchParams] = useSearchParams();
 
   const [teams, setTeams] = useState<TeamRating[]>([]);
@@ -181,7 +181,7 @@ export function MatchupPage() {
 
   const handleSave = async () => {
     if (!result || !isResultCurrent) return;
-    if (!user) {
+    if (!canSave) {
       notify('Sign in with Google to save matchups to My Board.');
       return;
     }

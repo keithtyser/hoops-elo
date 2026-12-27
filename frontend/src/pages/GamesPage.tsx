@@ -29,7 +29,7 @@ type DateFilter = 'all' | 'today' | 'tomorrow' | 'week';
 
 export function GamesPage() {
   const { gender } = useApp();
-  const { user, picks, savePick, deletePick, notify } = useAuth();
+  const { canSave, picks, savePick, deletePick, notify } = useAuth();
 
   const [scope, setScope] = useState<GameScope>('upcoming');
   const [games, setGames] = useState<GameItem[]>([]);
@@ -100,7 +100,7 @@ export function GamesPage() {
   );
 
   const handleOpenPick = (game: GameItem) => {
-    if (!user) {
+    if (!canSave) {
       notify('Sign in with Google to track picks in My Board.');
       return;
     }

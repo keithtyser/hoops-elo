@@ -65,7 +65,7 @@ function getSortValue(team: TeamRating, key: SortKey): number | string {
 
 export function RankingsPage() {
   const { gender, meta } = useApp();
-  const { user, isFavorite, toggleFavorite } = useAuth();
+  const { canSave, isFavorite, toggleFavorite } = useAuth();
 
   const [teams, setTeams] = useState<TeamRating[]>([]);
   const [backtest, setBacktest] = useState<BacktestData | null>(null);
@@ -262,7 +262,7 @@ export function RankingsPage() {
                 ? 'border-amber-400 bg-amber-50 text-amber-700 dark:border-amber-500/70 dark:bg-amber-500/15 dark:text-amber-300'
                 : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
             }`}
-            title={user ? 'Show only favorited teams' : 'Sign in to favorite teams'}
+            title={canSave ? 'Show only favorited teams' : 'Sign in to favorite teams'}
           >
             <Star className={`h-3.5 w-3.5 ${favoritesOnly ? 'fill-amber-400 text-amber-500' : ''}`} />
             <span>Favorites</span>
@@ -280,8 +280,10 @@ export function RankingsPage() {
           icon={<Search className="h-5 w-5" />}
           title="No matching teams"
           description={
-            favoritesOnly && !user
+            favoritesOnly && !canSave
               ? 'Sign in with Google and star your favorite teams to filter them here.'
+              : favoritesOnly
+              ? 'Star any team in the table to add it to your favorites.'
               : 'Try adjusting your search term, conference, or favorites filter.'
           }
           action={
