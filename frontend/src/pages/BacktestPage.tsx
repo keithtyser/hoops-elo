@@ -128,7 +128,7 @@ export function BacktestPage() {
   const activeMatched = isCv ? cv!.n_market_matched : data.n_market_matched;
   const activeTotal = isCv ? cv!.n_d1_games : data.n_d1_games;
   const activeDateText = isCv ? cv!.date_range : `through ${data.through_date}`;
-  const modelTitle = data.model_label ? 'Betting Model v2' : 'Our Model';
+  const modelTitle = data.model_version || (data.model_label ? 'Betting Model' : 'Our Model');
   const marketTitle = data.market_label || 'Consensus Market';
 
   const activeCalBins = (isCv ? cv!.calibration_bins : data.calibration_bins) || [];
@@ -601,7 +601,7 @@ export function BacktestPage() {
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
                 {hasMarketRolling
-                  ? 'Betting Model v2 vs Consensus Opening Market (lower is better).'
+                  ? `${modelTitle} vs ${marketTitle} (lower is better).`
                   : 'Model vs Legacy Hoops-Elo across the season (lower is better).'}
               </p>
             </div>
