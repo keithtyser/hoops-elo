@@ -447,6 +447,29 @@ export interface ShadowDailyLogEntry {
   [key: string]: unknown;
 }
 
+export type ShadowStateCode = 'FL' | 'CA' | 'MA';
+
+export interface ShadowBookStats {
+  book: string;
+  bets: number;
+  wins: number;
+  losses: number;
+  pushes: number;
+  win_pct: number | null;
+  staked: number;
+  net_pnl: number;
+  roi_pct: number;
+}
+
+export interface StateShadowPortfolio extends ShadowPortfolio {
+  state_code: ShadowStateCode;
+  state_name: string;
+  tagline: string;
+  legal_venues: string[];
+  restrictions: string[];
+  by_book?: ShadowBookStats[];
+}
+
 export interface ShadowPortfolio {
   updated_at: string | null;
   inception_date: string | null;
@@ -458,4 +481,6 @@ export interface ShadowPortfolio {
   active_bets: ShadowBet[];
   settled_bets: ShadowBet[];
   daily_log?: ShadowDailyLogEntry[];
+  default_state?: ShadowStateCode;
+  portfolios?: Partial<Record<ShadowStateCode, StateShadowPortfolio>>;
 }

@@ -12,7 +12,11 @@ from fastapi.testclient import TestClient
 from app.config import Settings
 from app.main import create_app
 from app.matchup import apply_longshot_bias, to_american_odds
-from tests.fixtures import build_synthetic_bundle, build_synthetic_shadow_portfolio
+from tests.fixtures import (
+    build_synthetic_bundle,
+    build_synthetic_multi_state_shadow_portfolio,
+    build_synthetic_shadow_portfolio,
+)
 
 
 @pytest.fixture()
@@ -293,3 +297,48 @@ def test_shadow_portfolio_empty_fallback(tmp_path: Path) -> None:
     assert body["settled_bets"] == []
     assert body["equity_curve"] == []
     assert body["by_market"] == []
+    assert body["default_state"] == "FL"
+    assert set(body["portfolios"].keys()) == {"FL", "CA", "MA"}
+    for code in ("FL", "CA", "MA"):
+        state = body["portfolios"][code]
+        assert state["state_code"] == code
+        assert state["starting_bankroll"] == 1000.0
+        assert state["summary"]["current_equity"] == 1000.0
+        assert state["sizing_policy"]["max_bet_pct"] is None
+        assert state["sizing_policy"]["max_daily_exposure_pct"] is None
+        assert state["by_book"] == []
+        assert len(state["legal_venues"]) >= 1
+
+
+def test_shadow_portfolio_multi_state_payload(tmp_path: Path) -> None:
+    shadow_path = tmp_path / "shadow_multistate.json"
+    dist_dir = tmp_path / "dist"
+    dist_dir.mkdir()
+    (dist_dir / "index.html").write_text("<html><body>SPA</body></html>", encoding="utf-8")
+
+    payload = build_synthetic_multi_state_shadow_portfolio()
+    shadow_path.write_text(json.dumps(payload), encoding="utf-8")
+
+    settings = Settings(
+        firestore_enabled=False,
+        gcp_project_id=None,
+        firestore_database="(default)",
+        cache_ttl_seconds=60,
+        local_bundle_path=None,
+        frontend_dist_dir=dist_dir,
+        local_shadow_path=str(shadow_path),
+    )
+    client = TestClient(create_app(settings=settings))
+
+    resp = client.get("/api/shadow")
+    assert resp.status_code == 200
+    assert resp.headers.get("cache-control") == "public, max-age=30"
+    body = resp.json()
+    assert body["default_state"] == "FL"
+    assert body["summary"]["current_equity"] == 1042.50
+    assert set(body["portfolios"].keys()) == {"FL", "CA", "MA"}
+    assert body["portfolios"]["FL"]["summary"]["current_equity"] == 1042.50
+    assert body["portfolios"]["CA"]["legal_venues"] == ["Kalshi"]
+    assert body["portfolios"]["MA"]["summary"]["net_pnl"] == -10.60
+    assert len(body["portfolios"]["FL"]["by_book"]) == 2
+    assert len(body["portfolios"]["MA"]["by_book"]) == 2

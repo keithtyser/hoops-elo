@@ -5,6 +5,138 @@ from __future__ import annotations
 from typing import Any, Dict
 
 
+def build_synthetic_multi_state_shadow_portfolio() -> Dict[str, Any]:
+    fl_base = build_synthetic_shadow_portfolio()
+    fl_state = {
+        **fl_base,
+        "state_code": "FL",
+        "state_name": "Florida",
+        "tagline": "CFTC Exchanges + Hard Rock Bet FL",
+        "legal_venues": ["Kalshi", "Hard Rock Bet (est.)"],
+        "restrictions": ["Uses Florida-legal sportsbook plus CFTC-regulated event exchanges."],
+        "by_book": [
+            {
+                "book": "Kalshi",
+                "bets": 2,
+                "wins": 1,
+                "losses": 1,
+                "pushes": 0,
+                "win_pct": 0.50,
+                "staked": 65.0,
+                "net_pnl": 10.50,
+                "roi_pct": 16.15,
+            },
+            {
+                "book": "Hard Rock Bet (est.)",
+                "bets": 1,
+                "wins": 1,
+                "losses": 0,
+                "pushes": 0,
+                "win_pct": 1.0,
+                "staked": 55.0,
+                "net_pnl": 32.00,
+                "roi_pct": 58.18,
+            },
+        ],
+    }
+    ca_base = build_synthetic_shadow_portfolio()
+    ca_base["summary"] = {
+        **ca_base["summary"],
+        "current_equity": 1018.20,
+        "cash_available": 993.20,
+        "open_exposure": 25.00,
+        "net_pnl": 18.20,
+        "roi_on_bankroll_pct": 1.82,
+        "yield_on_staked_pct": 18.20,
+        "total_staked": 100.00,
+        "settled_bets": 2,
+        "pending_bets": 1,
+        "wins": 1,
+        "losses": 1,
+        "win_pct": 0.50,
+    }
+    ca_base["active_bets"] = [{**ca_base["active_bets"][0], "book": "Kalshi"}]
+    ca_state = {
+        **ca_base,
+        "state_code": "CA",
+        "state_name": "California",
+        "tagline": "CFTC Exchanges Only (AB 831)",
+        "legal_venues": ["Kalshi"],
+        "restrictions": ["No licensed online sportsbooks; CFTC-regulated event exchanges only."],
+        "by_book": [
+            {
+                "book": "Kalshi",
+                "bets": 2,
+                "wins": 1,
+                "losses": 1,
+                "pushes": 0,
+                "win_pct": 0.50,
+                "staked": 100.0,
+                "net_pnl": 18.20,
+                "roi_pct": 18.20,
+            }
+        ],
+    }
+    ma_base = build_synthetic_shadow_portfolio()
+    ma_base["summary"] = {
+        **ma_base["summary"],
+        "current_equity": 989.40,
+        "cash_available": 969.40,
+        "open_exposure": 20.00,
+        "net_pnl": -10.60,
+        "roi_on_bankroll_pct": -1.06,
+        "yield_on_staked_pct": -11.78,
+        "total_staked": 90.00,
+        "settled_bets": 2,
+        "pending_bets": 1,
+        "wins": 1,
+        "losses": 1,
+        "win_pct": 0.50,
+    }
+    ma_base["active_bets"] = [{**ma_base["active_bets"][1], "book": "FanDuel MA"}]
+    ma_state = {
+        **ma_base,
+        "state_code": "MA",
+        "state_name": "Massachusetts",
+        "tagline": "Licensed MA Sportsbooks Only",
+        "legal_venues": ["DraftKings", "FanDuel MA", "BetMGM"],
+        "restrictions": ["CFTC event exchanges excluded; in-state college betting restrictions apply."],
+        "by_book": [
+            {
+                "book": "DraftKings",
+                "bets": 1,
+                "wins": 1,
+                "losses": 0,
+                "pushes": 0,
+                "win_pct": 1.0,
+                "staked": 45.0,
+                "net_pnl": 20.00,
+                "roi_pct": 44.44,
+            },
+            {
+                "book": "FanDuel MA",
+                "bets": 1,
+                "wins": 0,
+                "losses": 1,
+                "pushes": 0,
+                "win_pct": 0.0,
+                "staked": 45.0,
+                "net_pnl": -30.60,
+                "roi_pct": -68.00,
+            },
+        ],
+    }
+    return {
+        **fl_base,
+        "default_state": "FL",
+        "portfolios": {
+            "FL": fl_state,
+            "CA": ca_state,
+            "MA": ma_state,
+        },
+    }
+
+
 def build_synthetic_shadow_portfolio() -> Dict[str, Any]:
     return {
         "updated_at": "2026-12-27T21:00:00Z",

@@ -50,7 +50,7 @@ def _validate_team_id(team_id: str) -> str:
     return cleaned
 
 
-def _empty_shadow_portfolio() -> Dict[str, Any]:
+def _empty_shadow_base() -> Dict[str, Any]:
     return {
         "updated_at": None,
         "inception_date": None,
@@ -86,6 +86,56 @@ def _empty_shadow_portfolio() -> Dict[str, Any]:
         "settled_bets": [],
         "daily_log": [],
     }
+
+
+def _empty_state_portfolio(
+    state_code: str,
+    state_name: str,
+    tagline: str,
+    legal_venues: list[str],
+    restrictions: list[str],
+) -> Dict[str, Any]:
+    base = _empty_shadow_base()
+    base.update(
+        {
+            "state_code": state_code,
+            "state_name": state_name,
+            "tagline": tagline,
+            "legal_venues": legal_venues,
+            "restrictions": restrictions,
+            "by_book": [],
+        }
+    )
+    return base
+
+
+def _empty_shadow_portfolio() -> Dict[str, Any]:
+    portfolio = _empty_shadow_base()
+    portfolio["default_state"] = "FL"
+    portfolio["portfolios"] = {
+        "FL": _empty_state_portfolio(
+            state_code="FL",
+            state_name="Florida",
+            tagline="CFTC Exchanges + Hard Rock Bet FL",
+            legal_venues=["Kalshi", "Hard Rock Bet (est.)"],
+            restrictions=["Uses Florida-legal sportsbook plus CFTC-regulated event exchanges."],
+        ),
+        "CA": _empty_state_portfolio(
+            state_code="CA",
+            state_name="California",
+            tagline="CFTC Exchanges Only (AB 831)",
+            legal_venues=["Kalshi"],
+            restrictions=["No licensed online sportsbooks; CFTC-regulated event exchanges only."],
+        ),
+        "MA": _empty_state_portfolio(
+            state_code="MA",
+            state_name="Massachusetts",
+            tagline="Licensed MA Sportsbooks Only",
+            legal_venues=["DraftKings", "FanDuel MA", "BetMGM"],
+            restrictions=["CFTC event exchanges excluded; in-state college betting restrictions apply."],
+        ),
+    }
+    return portfolio
 
 
 def create_app(
