@@ -1,195 +1,90 @@
-# Hoops ELO Rating System
+# Hoops Elo
 
-A modular Python package for calculating and predicting ELO ratings for NCAA basketball teams. This system handles both men's and women's basketball data from 1985 through 2025, with support for:
+NCAA Basketball Analytics web app for Men's and Women's 2026-27 basketball, powered by a FastAPI backend, React + TypeScript + Tailwind CSS frontend, native Cloud Firestore, and Firebase Google Sign-In. Deployable to Google Cloud Run as a single container.
 
-- Full ELO calculation with margin-of-victory, home-court advantage, and partial season carryover
-- Parameter tuning to find optimal ELO settings
-- Single-game ELO updates
-- Spread predictions based on ELO differences
-- Probability and American odds calculations with optional longshot bias
-- Team ranking and analysis
-- Web-based user interface for easy management and predictions
+## Features
 
-## Installation
+- **Power Rankings (`/`)**: Sortable Men's and Women's Elo rankings with conference filters, team search, inline SVG trend sparklines, AP rank badges, offensive/defensive Elo splits, strength of schedule, and favorite pinning (desktop table + mobile cards).
+- **Games & Spreads (`/games`)**: Upcoming slate and recent results with date/conference/edge filters, projected spreads and totals, win probability bars, market edge badges (`|edge| >= 2.0 pts`), completed ATS/model badges, and live pick tracking.
+- **Matchup Lab (`/matchup`)**: Head-to-head simulator for any two teams with venue selection (Home / Neutral / Away), optional market spread cover probability & edge, Elo delta breakdown, projected score & pace, offense vs defense comparison bars, fair American & decimal odds, and an optional inverse-Goto longshot bias toggle.
+- **2027 Live Backtest (`/backtest`)**: Season-to-date evaluation comparing Our Model, Legacy Hoops-Elo, and Consensus Market across MAE, RMSE, Brier score, log loss, straight-up accuracy, ATS record, calibration reliability chart, cumulative error curve, and edge-bucket ATS chart.
+- **Team Detail (`/team/:gender/:teamId`)**: Elo trajectory area chart, offensive/defensive efficiency KPIs, full 2026-27 game log, and upcoming schedule.
+- **My Board (`/my-board`)**: Google Sign-In hub synced to native Cloud Firestore (`users/{uid}/*`) with favorite teams, auto-graded tracked picks, and saved matchups.
 
-1. Clone this repository:
-   ```
-   git clone https://github.com/keithtyser/hoops-elo.git
-   cd hoops-elo
-   ```
+## Architecture
 
-2. Install dependencies:
-   ```
-   pip install -r requirements.txt
-   ```
+- `frontend/`: React 19, TypeScript, Vite, Tailwind CSS v4, Recharts, Lucide React, Firebase Web SDK.
+- `app/`: FastAPI + Uvicorn server serving both `/api/*` endpoints and compiled `frontend/dist` with SPA fallback and security headers.
+  - Reads public read-only snapshots from native Cloud Firestore with short in-memory TTL caching (default 90 seconds).
+  - Serves public Firebase Web SDK config dynamically from `/api/config` so no API keys are hardcoded in git or the Docker image.
+  - Supports `LOCAL_BUNDLE_PATH` for offline local development and tests.
+- `firestore.rules`, `firestore.indexes.json`, `firebase.json`: Security rules granting public reads on analytics snapshots, denying client writes to snapshots, and restricting `users/{uid}/*` strictly to the authenticated owner.
+- `Dockerfile`: Multi-stage build (`node:22-alpine` -> `python:3.12-slim`) running as a non-root user with a health check.
+- `deploy/deploy.sh` & `deploy/deploy.ps1`: Cloud Run deployment scripts.
+- `elo_ratings/` & `main.py`: Original standalone Python Elo rating CLI package (requires `requirements-cli.txt`).
 
-## Data Files
+## API Endpoints
 
-Place all NCAA basketball data files in the `data/` directory. Required files include:
+| Endpoint | Description |
+| --- | --- |
+| `GET /api/health` | Service status, active data source (`firestore` or `local`), season, last updated |
+| `GET /api/config` | Public runtime Firebase Web config loaded from environment variables |
+| `GET /api/me` | Verifies `Authorization: Bearer <firebase_id_token>` via Firebase Admin SDK |
+| `GET /api/meta` | Season metadata, team/game counts, and published `elo_params` |
+| `GET /api/ratings/{M\|W}` | Team rankings snapshot (optional `?q=` and `?conf=` filters) |
+| `GET /api/team/{M\|W}/{team_id}` | Detailed team profile, `elo_history`, and `upcoming_games` |
+| `GET /api/games/{M\|W}?scope=upcoming\|recent` | Upcoming slate or recent final games |
+| `GET /api/backtest/{M\|W}` | Season-to-date model vs legacy Elo vs market metrics and chart series |
+| `POST /api/matchup` | Transparent Elo head-to-head prediction with optional market spread and longshot bias |
 
-- `MRegularSeasonCompactResults.csv` - Men's regular season results
-- `MNCAATourneyCompactResults.csv` - Men's tournament results
-- `MTeams.csv` - Men's team information
-- `WRegularSeasonCompactResults.csv` - Women's regular season results
-- `WNCAATourneyCompactResults.csv` - Women's tournament results
-- `WTeams.csv` - Women's team information
+## Local Development
 
-## Usage
+### Backend
 
-### Running Full ELO Calculation
-
-To run the full ELO calculation for both men's and women's basketball:
-
-```
-python main.py run --gender both --start-year 1985 --end-year 2025
-```
-
-This will:
-1. Load all game data from 1985-2025
-2. Calculate ELO ratings using parameters from config.json
-3. Save final ratings to JSON files
-4. Display top teams
-
-### Updating Ratings for a Single Game
-
-Update ELO ratings after a single game result:
-
-```
-python main.py update --gender men --team-a "Duke" --team-b "North Carolina" --score-a 72 --score-b 67 --location A
+```bash
+pip install -r requirements.txt pytest httpx
+cp .env.example .env
+# Optional: point LOCAL_BUNDLE_PATH to a local JSON bundle matching the Firestore schema
+FIRESTORE_ENABLED=false uvicorn app.main:app --reload --port 8080
 ```
 
-This updates the men's ratings with Duke (home team) beating North Carolina 72-67.
+Run tests:
 
-### Predicting Game Spreads
-
-Get a predicted point spread between two teams:
-
-```
-python main.py spread --gender women --team-a "Connecticut" --team-b "Stanford" --location N
+```bash
+python -m pytest -v tests/test_api.py
 ```
 
-This predicts the point spread for a neutral-site women's game between UConn and Stanford.
+### Frontend
 
-### Calculating Probabilities and Odds
-
-Calculate win probability and American odds for a matchup:
-
-```
-python main.py odds --gender men --team-a "Gonzaga" --team-b "Baylor" --longshot
+```bash
+cd frontend
+npm install
+npm run dev
 ```
 
-This predicts the probability and American odds with longshot bias applied.
+Build for production:
 
-### Interactive Mode
-
-For a text-based interactive interface:
-
-```
-python main.py interactive --gender men
+```bash
+cd frontend
+npm run build
 ```
 
-In interactive mode, you can:
-- Search for teams by partial name
-- Predict spreads between teams
-- Calculate probabilities and odds
-- Update ratings for single games
-- View top-ranked teams
+## Deploying to Google Cloud Run
 
-### Web Interface
+1. Copy/configure environment variables for your GCP project and Firebase Web App (`FIREBASE_API_KEY`, `FIREBASE_AUTH_DOMAIN`, `FIREBASE_PROJECT_ID`, `FIREBASE_APP_ID`, `FIREBASE_MESSAGING_SENDER_ID`). Do **not** commit real `.env` files or service account JSON keys.
+2. Deploy Firestore rules and Cloud Run service:
 
-For a modern, user-friendly web interface to the ELO rating system:
-
-```
-python web_ui.py
+```powershell
+$env:GCP_PROJECT_ID = "your-gcp-project-id"
+.\deploy\deploy.ps1 -DeployRules
 ```
 
-The web application will start locally on http://127.0.0.1:5000/. Features include:
+Or on macOS/Linux:
 
-- **Dashboard:** View top-ranked teams with their current ELO ratings and trends
-- **Team Search:** Find teams by partial name matches
-- **Game Updates:** Enter game results to update ELO ratings
-- **Predictions:** Calculate point spreads and win probabilities between any two teams
-- **Gender Toggle:** Switch between men's and women's basketball data
-- **Revert Updates:** Easily undo recent rating updates
-- **Rating History:** View trending information with visual indicators for team performance
-
-The UI provides a convenient way to manage and visualize ELO ratings without needing to use the command line.
-
-## Module Structure
-
-- `elo_ratings/`: Main package
-  - `elo.py`: Core ELO calculation logic
-  - `data_loader.py`: Data loading functions
-  - `utils.py`: Utility functions (odds conversion, etc.)
-  - `analysis.py`: Functions for analysis and visualization
-  - `cli.py`: Command-line interface
-  - `config.py`: Configuration management
-  - `web_ui.py`: Web interface backend
-- `main.py`: Main entry point for CLI
-- `web_ui.py`: Web application entry point
-- `templates/`: HTML templates for web interface
-- `static/`: CSS, JavaScript, and images for web interface
-- `config.json`: Configuration file (excluded from version control)
-- `config_template.json`: Template for configuration
-- `requirements.txt`: Package dependencies
-- `README.md`: This file
-
-## Examples
-
-### Updating a Single Game Result
-
-```python
-from elo_ratings.data_loader import load_mens_data, make_team_name_dict
-from elo_ratings.elo import load_ratings, update_single_game, save_ratings, fuzzy_team_search
-
-# Load team data and name dictionary
-_, _, teams_df, _, _ = load_mens_data()
-team_name_dict = make_team_name_dict(teams_df)
-
-# Load current ratings
-ratings = load_ratings("elo_ratings_men_2025.json")
-
-# Find team IDs by partial name match
-team_a_matches = fuzzy_team_search("Duke", teams_df)
-team_b_matches = fuzzy_team_search("North Carolina", teams_df)
-
-# Update ratings for the game
-updated_ratings, _ = update_single_game(
-    win_team_id=team_a_matches.iloc[0]['TeamID'],
-    lose_team_id=team_b_matches.iloc[0]['TeamID'], 
-    win_score=72,
-    lose_score=67,
-    location="H",  # Duke is home
-    rating_dict=ratings,
-    k=38,
-    alpha=5,
-    home_court=100,
-    mov_formula="linear"
-)
-
-# Save updated ratings
-save_ratings(updated_ratings, "elo_ratings_men_2025.json")
-```
-
-### Converting Probability to American Odds
-
-```python
-from elo_ratings.utils import to_american_odds, apply_longshot
-
-# Raw probability
-raw_prob = 0.75  # 75% chance to win
-
-# Without longshot bias
-american_odds = to_american_odds(raw_prob)
-print(f"American odds: {american_odds}")  # -300
-
-# With longshot bias
-adj_prob = apply_longshot(raw_prob)
-american_odds_ls = to_american_odds(adj_prob)
-print(f"Adjusted probability: {adj_prob:.3f}")
-print(f"American odds with longshot: {american_odds_ls}")
+```bash
+GCP_PROJECT_ID=your-gcp-project-id DEPLOY_RULES=true ./deploy/deploy.sh
 ```
 
 ## License
 
-[MIT License](LICENSE) 
+[MIT License](LICENSE)

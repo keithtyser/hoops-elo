@@ -19,34 +19,54 @@ wheels/
 *.egg-info/
 .installed.cfg
 *.egg
+.pytest_cache/
 
 # Virtual environments
 venv/
 env/
 ENV/
+.venv/
 
-# IDE files
+# Node / Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+npm-debug.log*
+
+# IDE / OS files
 .idea/
 .vscode/
 *.swp
 *.swo
+.DS_Store
+Thumbs.db
 
 # Logs
 logs/
 *.log
 
-# Config files with sensitive data
+# Environment variables & secrets (NEVER commit!)
+.env
+.env.*
+!.env.example
 config.json
+*service-account*.json
+*service_account*.json
+*firebase-adminsdk*.json
+*credentials*.json
+*.pem
+*.key
+.firebase/
 
-# OS files
-.DS_Store
-Thumbs.db 
-
-# Data files
+# Data files & local bundles
 data/
+local_bundle*.json
+*.parquet
+*.sqlite
+*.db
 
-# Rating files
-elo_ratings_men_2025.json
-elo_ratings_women_2025.json
-rating_changes_men_2025.json
-rating_changes_women_2025.json 
+# Generated legacy rating files
+elo_ratings_men_*.json
+elo_ratings_women_*.json
+rating_changes_men_*.json
+rating_changes_women_*.json

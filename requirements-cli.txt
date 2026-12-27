@@ -1,0 +1,6 @@
+# Optional dependencies for the standalone historical Elo CLI (main.py / elo_ratings/)
+numpy>=1.24.0
+pandas>=2.0.0
+scipy>=1.10.0
+matplotlib>=3.7.0
+tqdm>=4.65.0
