@@ -342,3 +342,282 @@ def test_shadow_portfolio_multi_state_payload(tmp_path: Path) -> None:
     assert body["portfolios"]["MA"]["summary"]["net_pnl"] == -10.60
     assert len(body["portfolios"]["FL"]["by_book"]) == 2
     assert len(body["portfolios"]["MA"]["by_book"]) == 2
+
+
+def _build_synthetic_live_kalshi_portfolio() -> dict:
+    return {
+        "mode": "live",
+        "updated_at": "2026-12-27T22:15:00Z",
+        "inception_date": "2026-12-26",
+        "starting_bankroll": 101.82,
+        "account": {
+            "kalshi_cash_usd": 140.55,
+            "basketball_equity_usd": 108.42,
+            "basketball_cash_available_usd": 92.18,
+            "open_exposure_usd": 16.24,
+            "non_basketball_positions_ignored": 2,
+            "total_fees_paid_usd": 0.94,
+            "total_contracts_filled": 48,
+            "api_synced_at": "2026-12-27T22:14:50Z",
+        },
+        "sizing_policy": {
+            "method": "1.00x Simultaneous Kelly · IOC Limit Orders",
+            "max_bet_pct": None,
+            "max_daily_exposure_pct": None,
+            "min_bet_usd": 1.0,
+        },
+        "summary": {
+            "current_equity": 108.42,
+            "cash_available": 92.18,
+            "open_exposure": 16.24,
+            "net_pnl": 6.60,
+            "roi_on_bankroll_pct": 6.48,
+            "yield_on_staked_pct": 24.44,
+            "total_staked": 27.00,
+            "settled_bets": 2,
+            "pending_bets": 1,
+            "wins": 2,
+            "losses": 0,
+            "pushes": 0,
+            "win_pct": 1.0,
+            "avg_clv_pts": 1.85,
+            "beat_close_pct": 1.0,
+            "max_drawdown_pct": 0.0,
+            "sharpe_est": 2.4,
+            "total_fees_paid_usd": 0.94,
+            "total_contracts_filled": 48,
+            "fill_rate_pct": 85.7,
+        },
+        "equity_curve": [
+            {
+                "date": "2026-12-26",
+                "equity": 101.82,
+                "cumulative_pnl": 0.0,
+                "daily_pnl": 0.0,
+                "bets_settled": 0,
+                "cumulative_clv_pts": 0.0,
+            },
+            {
+                "date": "2026-12-27",
+                "equity": 108.42,
+                "cumulative_pnl": 6.60,
+                "daily_pnl": 6.60,
+                "bets_settled": 2,
+                "cumulative_clv_pts": 3.70,
+            },
+        ],
+        "by_market": [
+            {
+                "market_key": "M_spread",
+                "label": "Men Spread",
+                "gender": "M",
+                "bets": 1,
+                "wins": 1,
+                "losses": 0,
+                "pushes": 0,
+                "win_pct": 1.0,
+                "staked": 15.00,
+                "net_pnl": 3.80,
+                "roi_pct": 25.33,
+                "avg_clv_pts": 1.70,
+            },
+            {
+                "market_key": "W_total",
+                "label": "Women Total",
+                "gender": "W",
+                "bets": 1,
+                "wins": 1,
+                "losses": 0,
+                "pushes": 0,
+                "win_pct": 1.0,
+                "staked": 12.00,
+                "net_pnl": 2.80,
+                "roi_pct": 23.33,
+                "avg_clv_pts": 2.00,
+            },
+        ],
+        "active_bets": [
+            {
+                "bet_id": "kalshi_live_active_1",
+                "locked_at_utc": "2026-12-27T21:30:00Z",
+                "game_id": "gm_up_1",
+                "gender": "M",
+                "date": "2026-12-28",
+                "tipoff_utc": "2026-12-28T23:00:00Z",
+                "away_name": "Lakeside",
+                "away_abbrev": "LKS",
+                "away_logo": None,
+                "home_name": "Northbridge",
+                "home_abbrev": "NBR",
+                "home_logo": None,
+                "market_type": "spread",
+                "timing": "open",
+                "market_label": "Men Spread",
+                "selection": "Northbridge -1.5",
+                "book": "Kalshi",
+                "locked_line": 1.5,
+                "locked_odds": -118,
+                "model_line": 4.0,
+                "edge_pts": 2.5,
+                "cover_prob": 0.59,
+                "ev_pct": 8.4,
+                "stake_usd": 16.24,
+                "stake_pct": 0.1498,
+                "to_win_usd": 13.76,
+                "closing_line": 2.5,
+                "clv_pts": 1.0,
+                "status": "pending",
+                "away_score": None,
+                "home_score": None,
+                "pnl_usd": None,
+                "equity_after": None,
+                "settled_at_utc": None,
+                "ticker": "KXNCAAMBSPREAD-26DEC28LKSNBR-NBR1",
+                "side": "yes",
+                "contracts_filled": 29,
+                "avg_fill_cents": 54,
+                "fee_usd": 0.58,
+                "order_id": "ord-synthetic-001",
+                "reconciled_with_kalshi": True,
+            }
+        ],
+        "settled_bets": [
+            {
+                "bet_id": "kalshi_live_settled_1",
+                "locked_at_utc": "2026-12-26T18:00:00Z",
+                "game_id": "gm_rec_1",
+                "gender": "M",
+                "date": "2026-12-26",
+                "tipoff_utc": "2026-12-26T20:00:00Z",
+                "away_name": "Lakeside",
+                "away_abbrev": "LKS",
+                "away_logo": None,
+                "home_name": "Northbridge",
+                "home_abbrev": "NBR",
+                "home_logo": None,
+                "market_type": "spread",
+                "timing": "open",
+                "market_label": "Men Spread",
+                "selection": "Northbridge -5.5",
+                "book": "Kalshi",
+                "locked_line": 5.5,
+                "locked_odds": -108,
+                "model_line": 7.2,
+                "edge_pts": 1.7,
+                "cover_prob": 0.57,
+                "ev_pct": 6.2,
+                "stake_usd": 15.00,
+                "stake_pct": 0.1473,
+                "to_win_usd": 13.89,
+                "closing_line": 7.2,
+                "clv_pts": 1.7,
+                "status": "win",
+                "away_score": 68,
+                "home_score": 78,
+                "pnl_usd": 3.80,
+                "equity_after": 105.62,
+                "settled_at_utc": "2026-12-26T23:05:00Z",
+                "ticker": "KXNCAAMBSPREAD-26DEC26LKSNBR-NBR5",
+                "side": "yes",
+                "contracts_filled": 19,
+                "avg_fill_cents": 52,
+                "fee_usd": 0.36,
+                "order_id": "ord-synthetic-000",
+                "reconciled_with_kalshi": True,
+            }
+        ],
+        "daily_log": [
+            {
+                "date": "2026-12-27",
+                "bets_placed": 1,
+                "bets_settled": 2,
+                "daily_pnl": 6.60,
+                "ending_equity": 108.42,
+            }
+        ],
+    }
+
+
+def test_live_kalshi_empty_fallback(tmp_path: Path) -> None:
+    dist_dir = tmp_path / "dist"
+    dist_dir.mkdir()
+    (dist_dir / "index.html").write_text("<html><body>SPA</body></html>", encoding="utf-8")
+
+    missing_file = tmp_path / "does_not_exist_live_kalshi.json"
+    settings = Settings(
+        firestore_enabled=False,
+        gcp_project_id=None,
+        firestore_database="(default)",
+        cache_ttl_seconds=60,
+        local_bundle_path=None,
+        frontend_dist_dir=dist_dir,
+        live_kalshi_file=str(missing_file),
+    )
+    client = TestClient(create_app(settings=settings))
+
+    resp = client.get("/api/live-kalshi")
+    assert resp.status_code == 200
+    assert resp.headers.get("cache-control") == "public, max-age=30"
+    body = resp.json()
+    assert body["mode"] == "standby"
+    assert body["starting_bankroll"] == 101.82
+    assert body["account"]["basketball_equity_usd"] == 101.82
+    assert body["account"]["non_basketball_positions_ignored"] == 0
+    assert body["account"]["total_fees_paid_usd"] == 0.0
+    assert body["account"]["total_contracts_filled"] == 0
+    assert body["summary"]["current_equity"] == 101.82
+    assert body["summary"]["settled_bets"] == 0
+    assert body["equity_curve"] == []
+    assert body["by_market"] == []
+    assert body["active_bets"] == []
+    assert body["settled_bets"] == []
+    assert body["daily_log"] == []
+
+
+def test_live_kalshi_local_file_and_mtime_reload(tmp_path: Path) -> None:
+    import os
+
+    live_path = tmp_path / "live_kalshi.json"
+    dist_dir = tmp_path / "dist"
+    dist_dir.mkdir()
+    (dist_dir / "index.html").write_text("<html><body>SPA</body></html>", encoding="utf-8")
+
+    payload = _build_synthetic_live_kalshi_portfolio()
+    live_path.write_text(json.dumps(payload), encoding="utf-8")
+
+    settings = Settings(
+        firestore_enabled=False,
+        gcp_project_id=None,
+        firestore_database="(default)",
+        cache_ttl_seconds=60,
+        local_bundle_path=None,
+        frontend_dist_dir=dist_dir,
+        live_kalshi_file=str(live_path),
+    )
+    client = TestClient(create_app(settings=settings))
+
+    first = client.get("/api/live-kalshi")
+    assert first.status_code == 200
+    assert first.headers.get("cache-control") == "public, max-age=30"
+    body = first.json()
+    assert body["mode"] == "live"
+    assert body["account"]["basketball_equity_usd"] == 108.42
+    assert body["account"]["non_basketball_positions_ignored"] == 2
+    assert body["account"]["total_fees_paid_usd"] == 0.94
+    assert body["account"]["total_contracts_filled"] == 48
+    assert body["active_bets"][0]["ticker"] == "KXNCAAMBSPREAD-26DEC28LKSNBR-NBR1"
+    assert body["active_bets"][0]["reconciled_with_kalshi"] is True
+    assert len(body["settled_bets"]) == 1
+
+    # Bump mtime to verify reload when file changes
+    payload["account"]["basketball_equity_usd"] = 114.10
+    payload["summary"]["current_equity"] = 114.10
+    payload["summary"]["net_pnl"] = 12.28
+    live_path.write_text(json.dumps(payload), encoding="utf-8")
+    stat = live_path.stat()
+    os.utime(live_path, (stat.st_atime + 2, stat.st_mtime + 2))
+
+    second = client.get("/api/live-kalshi")
+    assert second.status_code == 200
+    assert second.json()["account"]["basketball_equity_usd"] == 114.10
+    assert second.json()["summary"]["net_pnl"] == 12.28

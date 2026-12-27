@@ -69,13 +69,25 @@ class HoopsDataStore:
       },
       "shadow_portfolio": {
         "current": { ... }
+      },
+      "live_kalshi": {
+        "current": { ... }
       }
     }
     """
 
+    LIVE_KALSHI_TTL_SECONDS = 15
+
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
         self._cache = _TTLCache(settings.cache_ttl_seconds)
+        live_ttl = (
+            min(self.LIVE_KALSHI_TTL_SECONDS, settings.cache_ttl_seconds)
+            if settings.cache_ttl_seconds > 0
+            else 0
+        )
+        self._live_kalshi_ttl_seconds = live_ttl
+        self._live_kalshi_doc_cache = _TTLCache(live_ttl)
         self._fs_lock = threading.Lock()
         self._fs_client: Any = None
         self._local_lock = threading.Lock()
@@ -85,6 +97,10 @@ class HoopsDataStore:
         self._shadow_data: Optional[Dict[str, Any]] = None
         self._shadow_mtime: float = -1.0
         self._shadow_loaded_at: float = 0.0
+        self._live_kalshi_lock = threading.Lock()
+        self._live_kalshi_data: Optional[Dict[str, Any]] = None
+        self._live_kalshi_mtime: float = -1.0
+        self._live_kalshi_loaded_at: float = 0.0
 
     @property
     def source_name(self) -> str:
@@ -132,6 +148,7 @@ class HoopsDataStore:
             self._local_bundle = data
             self._local_mtime = mtime
             self._cache.clear()
+            self._live_kalshi_doc_cache.clear()
             logger.info("Loaded local JSON bundle from %s", path)
             return self._local_bundle
 
@@ -174,6 +191,46 @@ class HoopsDataStore:
             self._shadow_loaded_at = now
             logger.info("Loaded local shadow portfolio from %s", path)
             return self._shadow_data
+
+    def _load_local_live_kalshi(self) -> Optional[Dict[str, Any]]:
+        path_str = self.settings.live_kalshi_file
+        if not path_str:
+            return None
+        path = Path(path_str)
+        if not path.is_file():
+            logger.debug("HOOPS_LIVE_KALSHI_FILE not found: %s", path)
+            return None
+        try:
+            mtime = path.stat().st_mtime
+        except OSError as exc:
+            logger.warning("Unable to stat HOOPS_LIVE_KALSHI_FILE %s: %s", path, exc)
+            return None
+
+        now = time.monotonic()
+        ttl = self._live_kalshi_ttl_seconds
+        with self._live_kalshi_lock:
+            cache_valid = (
+                self._live_kalshi_data is not None
+                and mtime == self._live_kalshi_mtime
+                and ttl > 0
+                and (now - self._live_kalshi_loaded_at) < ttl
+            )
+            if cache_valid:
+                return self._live_kalshi_data
+            try:
+                with path.open("r", encoding="utf-8") as handle:
+                    data = json.load(handle)
+            except (OSError, json.JSONDecodeError) as exc:
+                logger.warning("Failed to load HOOPS_LIVE_KALSHI_FILE %s: %s", path, exc)
+                return None
+            if not isinstance(data, dict):
+                logger.warning("HOOPS_LIVE_KALSHI_FILE root JSON must be an object: %s", path)
+                return None
+            self._live_kalshi_data = data
+            self._live_kalshi_mtime = mtime
+            self._live_kalshi_loaded_at = now
+            logger.info("Loaded local live Kalshi portfolio from %s", path)
+            return self._live_kalshi_data
 
     def _read_firestore_doc(self, collection: str, doc_id: str) -> Optional[Dict[str, Any]]:
         client = self._get_firestore_client()
@@ -244,6 +301,28 @@ class HoopsDataStore:
         if self.settings.local_bundle_path:
             return self.get_document("shadow_portfolio", "current")
         return None
+
+    def get_live_kalshi(self) -> Optional[Dict[str, Any]]:
+        if self.settings.live_kalshi_file:
+            local_live = self._load_local_live_kalshi()
+            if local_live is not None:
+                return local_live
+
+        cache_key = "live_kalshi/current"
+        hit, value = self._live_kalshi_doc_cache.get(cache_key)
+        if hit:
+            return value
+
+        if self.settings.firestore_enabled:
+            doc = self._read_firestore_doc("live_kalshi", "current")
+        elif self.settings.local_bundle_path:
+            doc = self._read_local_doc("live_kalshi", "current")
+        else:
+            return None
+
+        if doc is not None:
+            self._live_kalshi_doc_cache.set(cache_key, doc)
+        return doc
 
     def find_team_rating(self, gender: str, team_id: str) -> Optional[Dict[str, Any]]:
         """Look up a team's published summary rating (fast path via cached snapshot)."""

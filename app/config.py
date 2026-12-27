@@ -35,6 +35,7 @@ class Settings:
     firebase_app_id: str = ""
     firebase_messaging_sender_id: str = ""
     local_shadow_path: str | None = None
+    live_kalshi_file: str | None = None
 
     @property
     def firebase_configured(self) -> bool:
@@ -65,6 +66,16 @@ def load_settings() -> Settings:
     repo_root = Path(__file__).resolve().parent.parent
     local_bundle = os.getenv("LOCAL_BUNDLE_PATH", "").strip() or None
     local_shadow = os.getenv("LOCAL_SHADOW_PATH", "").strip() or None
+    live_kalshi_env = (
+        os.getenv("HOOPS_LIVE_KALSHI_FILE", "").strip()
+        or os.getenv("LOCAL_LIVE_KALSHI_PATH", "").strip()
+    )
+    if live_kalshi_env:
+        live_kalshi_file = live_kalshi_env
+    elif local_shadow:
+        live_kalshi_file = str(Path(local_shadow).parent / "live_kalshi.json")
+    else:
+        live_kalshi_file = "/var/lib/hoops-elo/live_kalshi.json"
     gcp_project = (
         os.getenv("GCP_PROJECT_ID", "").strip()
         or os.getenv("GOOGLE_CLOUD_PROJECT", "").strip()
@@ -103,4 +114,5 @@ def load_settings() -> Settings:
         firebase_app_id=os.getenv("FIREBASE_APP_ID", "").strip(),
         firebase_messaging_sender_id=os.getenv("FIREBASE_MESSAGING_SENDER_ID", "").strip(),
         local_shadow_path=local_shadow,
+        live_kalshi_file=live_kalshi_file,
     )

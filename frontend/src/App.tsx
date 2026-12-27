@@ -7,6 +7,7 @@ import { GamesPage } from './pages/GamesPage';
 import { MatchupPage } from './pages/MatchupPage';
 import { BacktestPage } from './pages/BacktestPage';
 import { ShadowPage } from './pages/ShadowPage';
+import { LiveKalshiPage } from './pages/LiveKalshiPage';
 import { TeamDetailPage } from './pages/TeamDetailPage';
 import { MyBoardPage } from './pages/MyBoardPage';
 
@@ -22,6 +23,7 @@ export function App() {
               <Route path="/matchup" element={<MatchupPage />} />
               <Route path="/backtest" element={<BacktestPage />} />
               <Route path="/shadow" element={<ShadowPage />} />
+              <Route path="/live" element={<LiveKalshiPage />} />
               <Route path="/team/:gender/:teamId" element={<TeamDetailPage />} />
               <Route path="/my-board" element={<MyBoardPage />} />
               <Route path="*" element={<Navigate to="/" replace />} />

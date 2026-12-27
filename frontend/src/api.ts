@@ -3,6 +3,7 @@ import type {
   GameScope,
   GamesSnapshot,
   Gender,
+  LiveKalshiPortfolio,
   MatchupRequest,
   MatchupResponse,
   RatingsSnapshot,
@@ -51,6 +52,7 @@ export const api = {
     fetchJson<GamesSnapshot>(`/api/games/${gender}?scope=${scope}`),
   getBacktest: (gender: Gender) => fetchJson<BacktestData>(`/api/backtest/${gender}`),
   getShadowPortfolio: () => fetchJson<ShadowPortfolio>('/api/shadow'),
+  getLiveKalshi: () => fetchJson<LiveKalshiPortfolio>('/api/live-kalshi'),
   computeMatchup: (payload: MatchupRequest) =>
     fetchJson<MatchupResponse>('/api/matchup', {
       method: 'POST',

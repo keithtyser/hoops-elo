@@ -138,6 +138,59 @@ def _empty_shadow_portfolio() -> Dict[str, Any]:
     return portfolio
 
 
+def _empty_live_kalshi_portfolio() -> Dict[str, Any]:
+    starting_bankroll = 101.82
+    return {
+        "mode": "standby",
+        "updated_at": None,
+        "inception_date": None,
+        "starting_bankroll": starting_bankroll,
+        "account": {
+            "kalshi_cash_usd": starting_bankroll,
+            "basketball_equity_usd": starting_bankroll,
+            "basketball_cash_available_usd": starting_bankroll,
+            "open_exposure_usd": 0.0,
+            "non_basketball_positions_ignored": 0,
+            "total_fees_paid_usd": 0.0,
+            "total_contracts_filled": 0,
+            "api_synced_at": None,
+        },
+        "sizing_policy": {
+            "method": "1.00x Simultaneous Kelly · IOC Limit Orders",
+            "max_bet_pct": None,
+            "max_daily_exposure_pct": None,
+            "min_bet_usd": 1.0,
+        },
+        "summary": {
+            "current_equity": starting_bankroll,
+            "cash_available": starting_bankroll,
+            "open_exposure": 0.0,
+            "net_pnl": 0.0,
+            "roi_on_bankroll_pct": 0.0,
+            "yield_on_staked_pct": 0.0,
+            "total_staked": 0.0,
+            "settled_bets": 0,
+            "pending_bets": 0,
+            "wins": 0,
+            "losses": 0,
+            "pushes": 0,
+            "win_pct": None,
+            "avg_clv_pts": None,
+            "beat_close_pct": None,
+            "max_drawdown_pct": 0.0,
+            "sharpe_est": None,
+            "total_fees_paid_usd": 0.0,
+            "total_contracts_filled": 0,
+            "fill_rate_pct": None,
+        },
+        "equity_curve": [],
+        "by_market": [],
+        "active_bets": [],
+        "settled_bets": [],
+        "daily_log": [],
+    }
+
+
 def create_app(
     settings: Optional[Settings] = None,
     data_store: Optional[HoopsDataStore] = None,
@@ -302,6 +355,14 @@ def create_app(
         response.headers["Cache-Control"] = "public, max-age=30"
         if not isinstance(doc, dict):
             return _empty_shadow_portfolio()
+        return doc
+
+    @app.get("/api/live-kalshi")
+    def get_live_kalshi(response: Response) -> Dict[str, Any]:
+        doc = store.get_live_kalshi()
+        response.headers["Cache-Control"] = "public, max-age=30"
+        if not isinstance(doc, dict):
+            return _empty_live_kalshi_portfolio()
         return doc
 
     @app.post("/api/matchup", response_model=MatchupResponse)

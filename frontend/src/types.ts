@@ -598,3 +598,47 @@ export interface ShadowPortfolio {
   default_state?: ShadowStateCode;
   portfolios?: Partial<Record<ShadowStateCode, StateShadowPortfolio>>;
 }
+
+export type LiveKalshiMode = 'live' | 'dry_run' | 'read_only' | 'standby';
+
+export interface LiveKalshiAccount {
+  kalshi_cash_usd: number;
+  basketball_equity_usd: number;
+  basketball_cash_available_usd: number;
+  open_exposure_usd: number;
+  non_basketball_positions_ignored: number;
+  total_fees_paid_usd: number;
+  total_contracts_filled: number;
+  api_synced_at: string | null;
+}
+
+export interface LiveKalshiSummary extends ShadowSummary {
+  total_fees_paid_usd?: number;
+  total_contracts_filled?: number;
+  fill_rate_pct?: number | null;
+}
+
+export interface LiveKalshiBet extends ShadowBet {
+  ticker?: string | null;
+  side?: 'yes' | 'no' | 'YES' | 'NO' | string | null;
+  contracts_filled?: number | null;
+  avg_fill_cents?: number | null;
+  fee_usd?: number | null;
+  order_id?: string | null;
+  reconciled_with_kalshi?: boolean;
+}
+
+export interface LiveKalshiPortfolio {
+  mode: LiveKalshiMode;
+  updated_at: string | null;
+  inception_date: string | null;
+  starting_bankroll: number;
+  account: LiveKalshiAccount;
+  sizing_policy: ShadowSizingPolicy;
+  summary: LiveKalshiSummary;
+  equity_curve: ShadowEquityPoint[];
+  by_market: ShadowMarketStats[];
+  active_bets: LiveKalshiBet[];
+  settled_bets: LiveKalshiBet[];
+  daily_log?: ShadowDailyLogEntry[];
+}
