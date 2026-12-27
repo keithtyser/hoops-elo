@@ -1,0 +1,16 @@
+# Cloud Run / Starter Tier upload ignore list
+# Intentionally keeps frontend/dist/ so --no-build deployments serve the built SPA.
+.git/
+.gitignore
+.pytest_cache/
+__pycache__/
+*.py[cod]
+.env
+.env.*
+!.env.example
+frontend/node_modules/
+frontend/src/
+tests/
+data/
+logs/
+*.parquet
