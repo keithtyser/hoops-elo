@@ -270,15 +270,25 @@ export function ShadowPage() {
                 <ShieldCheck className="h-3 w-3 text-emerald-500" />
                 {policy.method}
               </span>
-              <span className="rounded-md bg-white px-2 py-0.5 font-medium ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-slate-700">
-                Cap {(policy.max_bet_pct * 100).toFixed(0)}% / bet
-              </span>
-              <span className="rounded-md bg-white px-2 py-0.5 font-medium ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-slate-700">
-                {(policy.max_daily_exposure_pct * 100).toFixed(0)}% / day
-              </span>
-              <span className="rounded-md bg-white px-2 py-0.5 font-medium ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-slate-700">
-                {fmtUsd(policy.min_bet_usd, 0)} min
-              </span>
+              {policy.max_bet_pct != null && policy.max_bet_pct < 1 ? (
+                <span className="rounded-md bg-white px-2 py-0.5 font-medium ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-slate-700">
+                  Cap {(policy.max_bet_pct * 100).toFixed(0)}% / bet
+                </span>
+              ) : (
+                <span className="rounded-md bg-white px-2 py-0.5 font-medium ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-slate-700">
+                  No arbitrary bet cap
+                </span>
+              )}
+              {policy.max_daily_exposure_pct != null && policy.max_daily_exposure_pct < 1 ? (
+                <span className="rounded-md bg-white px-2 py-0.5 font-medium ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-slate-700">
+                  {(policy.max_daily_exposure_pct * 100).toFixed(0)}% / day
+                </span>
+              ) : null}
+              {policy.min_bet_usd > 0 ? (
+                <span className="rounded-md bg-white px-2 py-0.5 font-medium ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-slate-700">
+                  {fmtUsd(policy.min_bet_usd, 0)} min
+                </span>
+              ) : null}
             </div>
           </div>
         </div>

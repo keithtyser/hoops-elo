@@ -56,10 +56,10 @@ def _empty_shadow_portfolio() -> Dict[str, Any]:
         "inception_date": None,
         "starting_bankroll": 1000.0,
         "sizing_policy": {
-            "method": "Quarter-Kelly (0.25x)",
-            "max_bet_pct": 0.03,
-            "max_daily_exposure_pct": 0.20,
-            "min_bet_usd": 5.0,
+            "method": "Empirical Multi-Bet Kelly",
+            "max_bet_pct": None,
+            "max_daily_exposure_pct": None,
+            "min_bet_usd": 1.0,
         },
         "summary": {
             "current_equity": 1000.0,

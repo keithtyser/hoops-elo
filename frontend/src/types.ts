@@ -351,8 +351,8 @@ export type ShadowBetStatus = 'pending' | 'win' | 'loss' | 'push';
 
 export interface ShadowSizingPolicy {
   method: string;
-  max_bet_pct: number;
-  max_daily_exposure_pct: number;
+  max_bet_pct: number | null;
+  max_daily_exposure_pct: number | null;
   min_bet_usd: number;
 }
 
